@@ -3,8 +3,8 @@
 namespace Reneknox\Sip\Behaviour;
 
 use Reneknox\Sip\Call\Call;
-use Reneknox\Sip\Method;
-use Reneknox\Sip\Subscription;
+use Reneknox\Sip\Message\Enums\Method;
+use Reneknox\Sip\Subscription\Subscription;
 
 final class NotifyBehaviour extends Behaviour
 {
@@ -15,7 +15,7 @@ final class NotifyBehaviour extends Behaviour
 
     public function handle(IncomingRequest $incoming): void
     {
-        $usage = $incoming->usage ?? $this->agent->subscriptionAwaitingNotify($incoming->request);
+        $usage = $incoming->usage ?? $this->agent->dialogs()->subscriptionAwaitingNotify($incoming->request);
 
         if ($usage instanceof Subscription) {
             $incoming->respond(200);

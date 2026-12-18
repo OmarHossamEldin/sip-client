@@ -1,6 +1,6 @@
 <?php
 
-namespace Reneknox\Sip\Call;
+namespace Reneknox\Sip\Call\Enums;
 
 use Reneknox\Sip\Message\Response;
 

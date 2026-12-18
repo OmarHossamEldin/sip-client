@@ -1,7 +1,7 @@
 <?php
 
 use Reneknox\Sip\Message\Response;
-use Reneknox\Sip\RegistrationStatus;
+use Reneknox\Sip\Registration\Enums\RegistrationStatus;
 use Tests\Support\ScriptedPbx;
 
 it('registers after answering the digest challenge', function () {

@@ -1,7 +1,7 @@
 <?php
 
-use Reneknox\Sip\IncomingMessage;
-use Reneknox\Sip\Method;
+use Reneknox\Sip\Message\Enums\Method;
+use Reneknox\Sip\Messaging\IncomingMessage;
 
 it('pings the registrar with OPTIONS', function () {
     [$client, $pbx] = clientWithPbx();

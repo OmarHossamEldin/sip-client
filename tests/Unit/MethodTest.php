@@ -1,6 +1,6 @@
 <?php
 
-use Reneknox\Sip\Method;
+use Reneknox\Sip\Message\Enums\Method;
 
 it('knows every method a SIP user agent uses', function () {
     expect(Method::names())->toBe([

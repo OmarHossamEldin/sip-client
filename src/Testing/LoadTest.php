@@ -7,8 +7,8 @@ use Amp\CancelledException;
 use Closure;
 use InvalidArgumentException;
 use Reneknox\Sip\Call\Call;
-use Reneknox\Sip\Client;
-use Reneknox\Sip\ClientPool;
+use Reneknox\Sip\Client\Client;
+use Reneknox\Sip\Client\ClientPool;
 use Revolt\EventLoop;
 use Throwable;
 
@@ -49,14 +49,14 @@ final class LoadTest
     {
         $statistics = Statistics::watching(...$this->clients);
         $limiter = new Limiter($this->concurrency);
-        $started = hrtime(true) / 1e9;
+        $started = Clock::now();
         $running = [];
 
         try {
             for ($number = 0; $number < $this->total; $number++) {
                 $cancellation?->throwIfRequested();
                 if ($this->rate !== null) {
-                    $wait = $started + $number / $this->rate - hrtime(true) / 1e9;
+                    $wait = $started + $number / $this->rate - Clock::now();
                     if ($wait > 0) {
                         delay($wait, cancellation: $cancellation);
                     }
@@ -65,12 +65,12 @@ final class LoadTest
                 $limiter->acquire();
                 $client = $this->clients[$number % count($this->clients)];
                 $running[] = async(function () use ($scenario, $client, $number, $statistics, $limiter): void {
-                    $began = hrtime(true) / 1e9;
+                    $began = Clock::now();
                     try {
                         $scenario($client, $number);
-                        $statistics->recordIteration(hrtime(true) / 1e9 - $began);
+                        $statistics->recordIteration(Clock::now() - $began);
                     } catch (Throwable $error) {
-                        $statistics->recordIteration(hrtime(true) / 1e9 - $began, $error);
+                        $statistics->recordIteration(Clock::now() - $began, $error);
                     } finally {
                         $limiter->release();
                     }

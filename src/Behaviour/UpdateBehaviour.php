@@ -4,9 +4,9 @@ namespace Reneknox\Sip\Behaviour;
 
 use Reneknox\Sip\Call\Call;
 use Reneknox\Sip\Dialog\Dialog;
+use Reneknox\Sip\Message\Enums\Method;
 use Reneknox\Sip\Message\Request;
 use Reneknox\Sip\Message\SessionDescription;
-use Reneknox\Sip\Method;
 
 final class UpdateBehaviour extends Behaviour
 {

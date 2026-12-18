@@ -1,17 +1,19 @@
 <?php
 
-namespace Reneknox\Sip;
+namespace Reneknox\Sip\Subscription;
 
 use Closure;
 use Reneknox\Sip\Behaviour\NotifyBehaviour;
 use Reneknox\Sip\Behaviour\SubscribeBehaviour;
 use Reneknox\Sip\Dialog\Dialog;
 use Reneknox\Sip\Dialog\DialogUsage;
-use Reneknox\Sip\Message\Parameters;
 use Reneknox\Sip\Message\Request;
 use Reneknox\Sip\Message\Response;
 use Reneknox\Sip\Message\Uri;
+use Reneknox\Sip\Scheduling\RefreshTimer;
+use Reneknox\Sip\Subscription\Enums\SubscriptionStatus;
 use Reneknox\Sip\Transaction\ClientTransaction;
+use Reneknox\Sip\UserAgent\UserAgent;
 use Revolt\EventLoop;
 
 final class Subscription implements DialogUsage
@@ -22,7 +24,7 @@ final class Subscription implements DialogUsage
 
     private ?Dialog $dialog = null;
 
-    private ?string $refreshTimer = null;
+    private readonly RefreshTimer $refreshTimer;
 
     private ?string $terminationReason = null;
 
@@ -35,7 +37,9 @@ final class Subscription implements DialogUsage
         public readonly string $event,
         private int $expires = 3600,
         public readonly ?string $accept = null,
-    ) {}
+    ) {
+        $this->refreshTimer = new RefreshTimer($this->refreshInBackground(...));
+    }
 
     public function status(): SubscriptionStatus
     {
@@ -65,7 +69,7 @@ final class Subscription implements DialogUsage
         $behaviour = $this->agent->behaviour(SubscribeBehaviour::class);
         $request = $behaviour->initial($this->target, $this->event, $this->expires, $this->accept);
         $this->subscribe = $request;
-        $this->agent->awaitNotifyFor($this);
+        $this->agent->dialogs()->awaitNotifyFor($this);
 
         $exchange = $this->agent->send($request, onTransaction: function (ClientTransaction $transaction): void {
             $this->subscribe = $transaction->request;
@@ -73,7 +77,7 @@ final class Subscription implements DialogUsage
         $this->subscribe = $exchange->request;
 
         if (! $exchange->succeeded()) {
-            $this->agent->stopAwaitingNotifyFor($this);
+            $this->agent->dialogs()->stopAwaitingNotifyFor($this);
             $this->terminate((string) $exchange->response->status);
 
             return false;
@@ -81,10 +85,10 @@ final class Subscription implements DialogUsage
 
         if ($this->dialog === null) {
             $this->dialog = Dialog::asCaller($exchange->request, $exchange->response);
-            $this->agent->registerDialog($this);
+            $this->agent->dialogs()->register($this);
         }
 
-        $this->agent->stopAwaitingNotifyFor($this);
+        $this->agent->dialogs()->stopAwaitingNotifyFor($this);
         $this->acceptGrantedExpiry($exchange->response);
 
         return true;
@@ -137,34 +141,32 @@ final class Subscription implements DialogUsage
     {
         if ($this->dialog === null && $this->subscribe !== null) {
             $this->dialog = Dialog::asCallee($notify, (string) $this->subscribe->from()->tag(), $this->subscribe->cseq()->number);
-            $this->agent->registerDialog($this);
+            $this->agent->dialogs()->register($this);
         } else {
             $this->dialog?->refreshTarget($notify);
         }
 
-        $state = (string) $notify->header('Subscription-State');
-        [$value, $parameters] = array_pad(explode(';', $state, 2), 2, '');
-        $parameters = Parameters::parse($parameters === '' ? '' : ';'.$parameters);
+        $state = SubscriptionState::parse((string) $notify->header('Subscription-State'));
 
         foreach ($this->notifyListeners as $listener) {
-            $this->agent->defer(fn () => $listener($this, $notify));
+            $this->agent->events()->defer(fn () => $listener($this, $notify));
         }
 
         if ($this->status === SubscriptionStatus::Terminated) {
-            $this->agent->forgetDialog($this);
+            $this->agent->dialogs()->forget($this);
 
             return;
         }
 
-        match (strtolower(trim($value))) {
+        match ($state->value) {
             'active' => $this->status = SubscriptionStatus::Active,
             'pending' => $this->status = SubscriptionStatus::Pending,
-            'terminated' => $this->terminate($parameters['reason'] ?? 'terminated'),
+            'terminated' => $this->terminate($state->reason ?? 'terminated'),
             default => null,
         };
 
-        if (isset($parameters['expires']) && $this->status !== SubscriptionStatus::Terminated) {
-            $this->scheduleRefresh((int) $parameters['expires']);
+        if ($state->expires !== null && $this->status !== SubscriptionStatus::Terminated) {
+            $this->scheduleRefresh($state->expires);
         }
     }
 
@@ -184,28 +186,17 @@ final class Subscription implements DialogUsage
 
     private function scheduleRefresh(int $expires): void
     {
-        $this->stopRefreshing();
-        if ($expires <= 0) {
-            return;
-        }
-
-        $this->refreshTimer = EventLoop::unreference(EventLoop::delay(max(1, $expires * 0.9), function (): void {
-            $this->refreshTimer = null;
-            $this->agent->defer(fn () => $this->refresh());
-        }));
+        $this->refreshTimer->scheduleIn($expires <= 0 ? 0 : max(1, $expires * 0.9));
     }
 
     private function stopRefreshing(): void
     {
-        if ($this->refreshTimer !== null) {
-            EventLoop::cancel($this->refreshTimer);
-            $this->refreshTimer = null;
-        }
+        $this->refreshTimer->cancel();
     }
 
     private function forgetDialogAfter(float $seconds): void
     {
-        EventLoop::unreference(EventLoop::delay($seconds, fn () => $this->agent->forgetDialog($this)));
+        EventLoop::unreference(EventLoop::delay($seconds, fn () => $this->agent->dialogs()->forget($this)));
     }
 
     private function terminate(string $reason): void
@@ -213,6 +204,11 @@ final class Subscription implements DialogUsage
         $this->stopRefreshing();
         $this->status = SubscriptionStatus::Terminated;
         $this->terminationReason = $reason;
-        $this->agent->forgetDialog($this);
+        $this->agent->dialogs()->forget($this);
+    }
+
+    private function refreshInBackground(): void
+    {
+        $this->agent->events()->defer(fn () => $this->refresh());
     }
 }

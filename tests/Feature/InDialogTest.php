@@ -1,7 +1,7 @@
 <?php
 
 use Reneknox\Sip\Call\Call;
-use Reneknox\Sip\Call\CallOutcome;
+use Reneknox\Sip\Call\Enums\CallOutcome;
 use Reneknox\Sip\Message\Request;
 use Reneknox\Sip\Message\Via;
 

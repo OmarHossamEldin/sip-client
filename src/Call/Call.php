@@ -14,6 +14,8 @@ use Reneknox\Sip\Behaviour\InviteBehaviour;
 use Reneknox\Sip\Behaviour\PrackBehaviour;
 use Reneknox\Sip\Behaviour\ReferBehaviour;
 use Reneknox\Sip\Behaviour\UpdateBehaviour;
+use Reneknox\Sip\Call\Enums\CallOutcome;
+use Reneknox\Sip\Call\Enums\CallStatus;
 use Reneknox\Sip\Call\State\Answered;
 use Reneknox\Sip\Call\State\Calling;
 use Reneknox\Sip\Call\State\CallState;
@@ -24,19 +26,22 @@ use Reneknox\Sip\Call\State\Offered;
 use Reneknox\Sip\Call\State\RingingLocally;
 use Reneknox\Sip\Dialog\Dialog;
 use Reneknox\Sip\Dialog\DialogUsage;
-use Reneknox\Sip\Exchange;
+use Reneknox\Sip\Message\Exchange;
 use Reneknox\Sip\Message\NameAddress;
 use Reneknox\Sip\Message\Request;
 use Reneknox\Sip\Message\Response;
 use Reneknox\Sip\Message\SessionDescription;
 use Reneknox\Sip\Message\Uri;
+use Reneknox\Sip\Scheduling\NamedTimers;
 use Reneknox\Sip\Transaction\ClientTransaction;
 use Reneknox\Sip\Transaction\InviteClientTransaction;
 use Reneknox\Sip\Transaction\InviteServerTransaction;
-use Reneknox\Sip\UserAgent;
-use Revolt\EventLoop;
+use Reneknox\Sip\UserAgent\UserAgent;
 use Throwable;
 
+/**
+ * Call control for one call: what the application asks of it and how it reacts to the other side.
+ */
 final class Call implements DialogUsage
 {
     private CallState $state;
@@ -47,33 +52,25 @@ final class Call implements DialogUsage
 
     private ?Dialog $dialog = null;
 
-    /** @var array<string, Dialog> */
-    private array $earlyDialogs = [];
-
-    /** @var array<string, int> */
-    private array $acknowledgedSequences = [];
-
     private ?Request $lastAck = null;
 
     private ?IncomingRequest $incomingInvite = null;
 
-    private ?string $remoteDescription = null;
+    private readonly MediaSession $media;
 
-    private SessionDescription $localDescription;
+    private readonly EarlyDialogs $earlyDialogs;
 
-    private ?string $retransmissionTimer = null;
+    private readonly SuccessRetransmitter $retransmitter;
 
-    /** @var array<string, string> */
-    private array $timers = [];
+    private readonly NamedTimers $timers;
+
+    private readonly CallListeners $listeners;
 
     /** @var DeferredFuture<CallOutcome> */
     private DeferredFuture $ended;
 
     /** @var DeferredFuture<bool> */
     private DeferredFuture $answered;
-
-    /** @var array<string, list<Closure>> */
-    private array $listeners = [];
 
     private function __construct(
         private readonly UserAgent $agent,
@@ -83,19 +80,18 @@ final class Call implements DialogUsage
         $this->state = $initialState;
         $this->ended = new DeferredFuture;
         $this->answered = new DeferredFuture;
-        $this->localDescription = new SessionDescription(
-            ip: $agent->localHost(),
-            rtpPort: random_int(5000, 9999) * 2,
-            username: '-',
-            sessionId: random_int(1, PHP_INT_MAX >> 1),
-        );
+        $this->media = new MediaSession($agent->endpoint()->host());
+        $this->earlyDialogs = new EarlyDialogs;
+        $this->retransmitter = new SuccessRetransmitter($agent->sendResponse(...), $agent->timers());
+        $this->timers = new NamedTimers;
+        $this->listeners = new CallListeners($agent->events()->defer(...));
     }
 
     public static function dial(UserAgent $agent, Uri $target, float $ringFor): self
     {
         $call = new self($agent, new Calling, isIncoming: false);
-        $call->startTimer('ring', $ringFor, fn () => $call->state->ringTimeoutElapsed($call));
-        $agent->defer(fn () => $call->sendInvite($target));
+        $call->timers->start('ring', $ringFor, fn () => $call->state->ringTimeoutElapsed($call));
+        $agent->events()->defer(fn () => $call->sendInvite($target));
 
         return $call;
     }
@@ -105,13 +101,13 @@ final class Call implements DialogUsage
         $call = new self($agent, new Offered, isIncoming: true);
         $call->incomingInvite = $incoming;
         $call->invite = $incoming->request;
-        $call->remoteDescription = $incoming->request->body === '' ? null : $incoming->request->body;
-        $call->dialog = Dialog::asCallee($incoming->request, $agent->newTag());
-        $agent->registerDialog($call);
+        $call->media->receive($incoming->request->body);
+        $call->dialog = Dialog::asCallee($incoming->request, $agent->endpoint()->newTag());
+        $agent->dialogs()->register($call);
 
         $transaction = $incoming->transaction;
         if ($transaction instanceof InviteServerTransaction) {
-            $agent->trackIncomingCall($transaction, $call);
+            $agent->dialogs()->trackIncomingCall($transaction, $call);
         }
 
         return $call;
@@ -143,12 +139,12 @@ final class Call implements DialogUsage
 
     public function remoteDescription(): ?string
     {
-        return $this->remoteDescription;
+        return $this->media->remote();
     }
 
     public function localDescription(): SessionDescription
     {
-        return $this->localDescription;
+        return $this->media->local();
     }
 
     public function dialog(): ?Dialog
@@ -220,8 +216,7 @@ final class Call implements DialogUsage
             throw new LogicException("A call can only be answered while it is offered, not while it is {$this->status()->value}.");
         }
 
-        $ok = $this->incomingInvite->respond(200, body: (string) $this->localDescription, contentType: SessionDescription::CONTENT_TYPE, toTag: $this->localTag());
-        $this->retransmitUntilAcknowledged($ok);
+        $this->retransmitUntilAcknowledged($this->respondWithLocalDescription($this->incomingInvite));
         $this->becomeAnswered();
     }
 
@@ -270,6 +265,7 @@ final class Call implements DialogUsage
         return $this->inDialog(fn (Dialog $dialog) => $update->in($dialog))->succeeded();
     }
 
+    /** @internal for the call states */
     public function transitionTo(CallState $state): void
     {
         if ($this->state instanceof Ended) {
@@ -280,22 +276,25 @@ final class Call implements DialogUsage
         $this->state = $state;
 
         if (! $wasRinging && $state->status() === CallStatus::Ringing) {
-            $this->emit('ringing', $this);
+            $this->listeners->emit('ringing', $this);
         }
     }
 
+    /** @internal for the call states */
     public function establish(Response $success): void
     {
         $this->acknowledge($success);
         $this->becomeAnswered();
     }
 
+    /** @internal for the call states */
     public function acknowledgeAndHangUp(Response $success, CallOutcome $outcome = CallOutcome::Completed): void
     {
         $this->acknowledge($success);
         $this->sendBye($outcome);
     }
 
+    /** @internal for the call states */
     public function cancel(CallOutcome $outcome): void
     {
         $invite = $this->invite;
@@ -304,16 +303,17 @@ final class Call implements DialogUsage
         }
 
         $this->transitionTo(new Cancelling($outcome));
-        $this->stopTimer('ring');
+        $this->timers->stop('ring');
         $this->agent->startTransaction($this->agent->behaviour(CancelBehaviour::class)->for($invite));
-        $this->startTimer('cancel', $this->agent->timers()->transactionTimeout(), fn () => $this->end($outcome));
+        $this->timers->start('cancel', $this->agent->timers()->transactionTimeout(), fn () => $this->end($outcome));
     }
 
+    /** @internal for the call states */
     public function sendBye(CallOutcome $outcome): void
     {
         $this->transitionTo(new HangingUp($outcome));
-        $this->stopTimer('ring');
-        $this->stopRetransmitting();
+        $this->timers->stop('ring');
+        $this->retransmitter->stop();
 
         $dialog = $this->dialog;
         if ($dialog === null) {
@@ -322,7 +322,7 @@ final class Call implements DialogUsage
             return;
         }
 
-        $this->agent->defer(function () use ($dialog, $outcome): void {
+        $this->agent->events()->defer(function () use ($dialog, $outcome): void {
             try {
                 $this->agent->send($this->agent->behaviour(ByeBehaviour::class)->in($dialog));
             } finally {
@@ -331,12 +331,14 @@ final class Call implements DialogUsage
         });
     }
 
+    /** @internal for the call states */
     public function rejectIncoming(int $status, CallOutcome $outcome): void
     {
         $this->incomingInvite?->respond($status, toTag: $this->localTag());
         $this->end($outcome);
     }
 
+    /** @internal for the call states */
     public function end(CallOutcome $outcome): void
     {
         if ($this->state instanceof Ended) {
@@ -345,15 +347,13 @@ final class Call implements DialogUsage
 
         $this->state = new Ended;
         $this->outcome = $outcome;
-        foreach (array_keys($this->timers) as $name) {
-            $this->stopTimer($name);
-        }
-        $this->stopRetransmitting();
+        $this->timers->stopAll();
+        $this->retransmitter->stop();
 
-        $this->agent->forgetDialog($this);
+        $this->agent->dialogs()->forget($this);
         $this->answered->isComplete() || $this->answered->complete(false);
         $this->ended->complete($outcome);
-        $this->emit('ended', $this, $outcome);
+        $this->listeners->emit('ended', $this, $outcome);
     }
 
     public function receiveCancel(): void
@@ -369,12 +369,9 @@ final class Call implements DialogUsage
     public function receiveReInvite(IncomingRequest $incoming): void
     {
         $this->dialog?->refreshTarget($incoming->request);
-        if ($incoming->request->body !== '') {
-            $this->remoteDescription = $incoming->request->body;
-        }
+        $this->media->receive($incoming->request->body);
 
-        $ok = $incoming->respond(200, body: (string) $this->localDescription, contentType: SessionDescription::CONTENT_TYPE, toTag: $this->localTag());
-        $this->retransmitUntilAcknowledged($ok);
+        $this->retransmitUntilAcknowledged($this->respondWithLocalDescription($incoming));
     }
 
     public function receiveUpdate(IncomingRequest $incoming): void
@@ -386,15 +383,15 @@ final class Call implements DialogUsage
             return;
         }
 
-        $this->remoteDescription = $incoming->request->body;
-        $incoming->respond(200, body: (string) $this->localDescription, contentType: SessionDescription::CONTENT_TYPE, toTag: $this->localTag());
+        $this->media->receive($incoming->request->body);
+        $this->respondWithLocalDescription($incoming);
     }
 
     public function receiveInfo(Request $info): void
     {
         $digit = InfoBehaviour::digitIn($info);
         if ($digit !== null) {
-            $this->emit('dtmf', $this, $digit);
+            $this->listeners->emit('dtmf', $this, $digit);
         }
     }
 
@@ -402,13 +399,13 @@ final class Call implements DialogUsage
     {
         $status = ReferBehaviour::transferStatus($notify->body);
         if ($status !== null) {
-            $this->emit('transfer', $this, $status);
+            $this->listeners->emit('transfer', $this, $status);
         }
     }
 
     public function receiveAcknowledgement(Request $ack): void
     {
-        $this->stopRetransmitting();
+        $this->retransmitter->stop();
         $this->dialog?->confirm();
     }
 
@@ -422,7 +419,7 @@ final class Call implements DialogUsage
 
     private function sendInvite(Uri $target): void
     {
-        $offer = $this->agent->behaviour(InviteBehaviour::class)->offer($target, $this->localDescription);
+        $offer = $this->agent->behaviour(InviteBehaviour::class)->offer($target, $this->media->local());
 
         try {
             $exchange = $this->agent->send(
@@ -431,7 +428,7 @@ final class Call implements DialogUsage
                 onTransaction: $this->watchInviteTransaction(...),
             );
         } catch (Throwable $error) {
-            $this->agent->reportError($error);
+            $this->agent->events()->reportError($error);
             $this->end(CallOutcome::Unreachable);
 
             return;
@@ -449,7 +446,7 @@ final class Call implements DialogUsage
     private function watchInviteTransaction(ClientTransaction $transaction): void
     {
         $this->invite = $transaction->request;
-        $this->earlyDialogs = [];
+        $this->earlyDialogs->reset();
 
         if ($transaction instanceof InviteClientTransaction) {
             $transaction->onSuccessRetransmission($this->receiveSuccessRetransmission(...));
@@ -459,28 +456,15 @@ final class Call implements DialogUsage
     private function receiveProvisional(Response $response): void
     {
         if ($this->invite !== null && $response->createsDialog()) {
-            $tag = (string) $response->toTag();
-            $this->earlyDialogs[$tag] ??= Dialog::asCaller($this->invite, $response);
+            $dialog = $this->earlyDialogs->track($this->invite, $response);
 
-            if ($response->isReliableProvisional()) {
-                $this->acknowledgeReliably($this->earlyDialogs[$tag], $response);
+            if ($response->isReliableProvisional() && $this->earlyDialogs->needsAcknowledgement($response)) {
+                $prack = $this->agent->behaviour(PrackBehaviour::class)->for($dialog, $response);
+                $this->agent->events()->defer(fn () => $this->agent->send($prack));
             }
         }
 
         $this->state->provisionalReceived($this, $response);
-    }
-
-    private function acknowledgeReliably(Dialog $dialog, Response $response): void
-    {
-        $sequence = (int) trim((string) $response->header('RSeq'));
-        $tag = (string) $response->toTag();
-        if ($sequence <= ($this->acknowledgedSequences[$tag] ?? 0)) {
-            return;
-        }
-
-        $this->acknowledgedSequences[$tag] = $sequence;
-        $prack = $this->agent->behaviour(PrackBehaviour::class)->for($dialog, $response);
-        $this->agent->defer(fn () => $this->agent->send($prack));
     }
 
     private function acknowledge(Response $success): void
@@ -490,25 +474,21 @@ final class Call implements DialogUsage
             return;
         }
 
-        $tag = (string) $success->toTag();
-        $dialog = $this->earlyDialogs[$tag] ?? Dialog::asCaller($invite, $success);
+        $dialog = $this->earlyDialogs->confirmedBy($invite, $success);
         $dialog->confirm($success);
         $this->dialog = $dialog;
-        $this->agent->registerDialog($this);
-
-        if ($success->body !== '') {
-            $this->remoteDescription = $success->body;
-        }
+        $this->agent->dialogs()->register($this);
+        $this->media->receive($success->body);
 
         $this->lastAck = $this->agent->sendAck($this->agent->ack()->forSuccess($dialog, $invite));
     }
 
     private function becomeAnswered(): void
     {
-        $this->stopTimer('ring');
+        $this->timers->stop('ring');
         $this->transitionTo(new Answered);
         $this->answered->isComplete() || $this->answered->complete(true);
-        $this->emit('answered', $this);
+        $this->listeners->emit('answered', $this);
     }
 
     private function renegotiate(string $direction): bool
@@ -517,19 +497,22 @@ final class Call implements DialogUsage
             return false;
         }
 
-        $this->localDescription = $this->localDescription->nextVersion($direction);
+        $offer = $this->media->renegotiate($direction);
         $invite = $this->agent->behaviour(InviteBehaviour::class);
-        $exchange = $this->inDialog(fn (Dialog $dialog) => $invite->reInvite($dialog, $this->localDescription));
+        $exchange = $this->inDialog(fn (Dialog $dialog) => $invite->reInvite($dialog, $offer));
 
         if ($exchange->succeeded() && $this->dialog !== null) {
             $this->dialog->refreshTarget($exchange->response);
-            if ($exchange->response->body !== '') {
-                $this->remoteDescription = $exchange->response->body;
-            }
+            $this->media->receive($exchange->response->body);
             $this->lastAck = $this->agent->sendAck($this->agent->ack()->forSuccess($this->dialog, $exchange->request));
         }
 
         return $exchange->succeeded();
+    }
+
+    private function respondWithLocalDescription(IncomingRequest $incoming): Response
+    {
+        return $incoming->respond(200, body: (string) $this->media->local(), contentType: SessionDescription::CONTENT_TYPE, toTag: $this->localTag());
     }
 
     /** @param Closure(Dialog): Request $build */
@@ -544,65 +527,17 @@ final class Call implements DialogUsage
 
     private function retransmitUntilAcknowledged(Response $success): void
     {
-        $this->stopRetransmitting();
-        $timers = $this->agent->timers();
-        $deadline = microtime(true) + $timers->transactionTimeout();
-
-        $schedule = function (float $interval) use (&$schedule, $success, $timers, $deadline): void {
-            $this->retransmissionTimer = EventLoop::delay($interval, function () use (&$schedule, $interval, $success, $timers, $deadline): void {
-                $this->retransmissionTimer = null;
-                if (microtime(true) >= $deadline) {
-                    if ($this->status()->isEstablished()) {
-                        $this->sendBye(CallOutcome::Completed);
-                    }
-
-                    return;
-                }
-
-                $this->agent->sendResponse($success);
-                $schedule($timers->nextRetransmitInterval($interval));
-            });
-        };
-
-        $schedule($timers->t1);
-    }
-
-    private function stopRetransmitting(): void
-    {
-        if ($this->retransmissionTimer !== null) {
-            EventLoop::cancel($this->retransmissionTimer);
-            $this->retransmissionTimer = null;
-        }
-    }
-
-    private function startTimer(string $name, float $seconds, Closure $callback): void
-    {
-        $this->stopTimer($name);
-        $this->timers[$name] = EventLoop::delay($seconds, function () use ($name, $callback): void {
-            unset($this->timers[$name]);
-            $callback();
+        $this->retransmitter->start($success, function (): void {
+            if ($this->status()->isEstablished()) {
+                $this->sendBye(CallOutcome::Completed);
+            }
         });
-    }
-
-    private function stopTimer(string $name): void
-    {
-        if (isset($this->timers[$name])) {
-            EventLoop::cancel($this->timers[$name]);
-            unset($this->timers[$name]);
-        }
     }
 
     private function listen(string $event, Closure $listener): self
     {
-        $this->listeners[$event][] = $listener;
+        $this->listeners->add($event, $listener);
 
         return $this;
-    }
-
-    private function emit(string $event, mixed ...$arguments): void
-    {
-        foreach ($this->listeners[$event] ?? [] as $listener) {
-            $this->agent->defer(fn () => $listener(...$arguments));
-        }
     }
 }

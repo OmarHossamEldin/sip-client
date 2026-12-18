@@ -7,7 +7,7 @@ use Reneknox\Sip\Message\Parser;
 use Reneknox\Sip\Message\Request;
 use Reneknox\Sip\Message\Response;
 use Reneknox\Sip\Message\SipMessage;
-use Reneknox\Sip\Transport\Protocol;
+use Reneknox\Sip\Transport\Enums\Protocol;
 use Reneknox\Sip\Transport\Transport;
 use Revolt\EventLoop;
 use RuntimeException;

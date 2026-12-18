@@ -1,15 +1,16 @@
 <?php
 
-namespace Reneknox\Sip;
+namespace Reneknox\Sip\Client;
 
 use ArrayIterator;
 use Closure;
 use Countable;
 use InvalidArgumentException;
 use IteratorAggregate;
+use Reneknox\Sip\Account\Account;
 use Reneknox\Sip\Testing\Limiter;
 use Reneknox\Sip\Transaction\Timers;
-use Reneknox\Sip\Transport\Protocol;
+use Reneknox\Sip\Transport\Enums\Protocol;
 use Reneknox\Sip\Transport\TlsOptions;
 use Reneknox\Sip\Transport\Transport;
 use Throwable;

@@ -1,11 +1,14 @@
 <?php
 
-namespace Reneknox\Sip;
+namespace Reneknox\Sip\Registration;
 
 use Reneknox\Sip\Behaviour\RegisterBehaviour;
+use Reneknox\Sip\Message\Exchange;
 use Reneknox\Sip\Message\NameAddress;
 use Reneknox\Sip\Message\Response;
-use Revolt\EventLoop;
+use Reneknox\Sip\Registration\Enums\RegistrationStatus;
+use Reneknox\Sip\Scheduling\RefreshTimer;
+use Reneknox\Sip\UserAgent\UserAgent;
 
 final class Registration
 {
@@ -23,11 +26,12 @@ final class Registration
 
     private ?Response $lastResponse = null;
 
-    private ?string $refreshTimer = null;
+    private readonly RefreshTimer $refreshTimer;
 
     public function __construct(private readonly UserAgent $agent)
     {
-        $this->callId = $agent->newCallId();
+        $this->callId = $agent->endpoint()->newCallId();
+        $this->refreshTimer = new RefreshTimer($this->refreshInBackground(...));
     }
 
     public function status(): RegistrationStatus
@@ -113,10 +117,7 @@ final class Registration
 
     public function stopRefreshing(): void
     {
-        if ($this->refreshTimer !== null) {
-            EventLoop::cancel($this->refreshTimer);
-            $this->refreshTimer = null;
-        }
+        $this->refreshTimer->cancel();
     }
 
     private function exchange(NameAddress|string|null $contact, ?int $expires): Exchange
@@ -148,8 +149,9 @@ final class Registration
 
     private function scheduleRefresh(): void
     {
-        $this->stopRefreshing();
         if ($this->grantedExpires === null || $this->grantedExpires <= 0) {
+            $this->stopRefreshing();
+
             return;
         }
 
@@ -157,9 +159,11 @@ final class Registration
             ? $this->grantedExpires - self::REFRESH_MARGIN_SECONDS
             : $this->grantedExpires / 2;
 
-        $this->refreshTimer = EventLoop::unreference(EventLoop::delay($refreshIn, function (): void {
-            $this->refreshTimer = null;
-            $this->agent->defer($this->refresh(...));
-        }));
+        $this->refreshTimer->scheduleIn($refreshIn);
+    }
+
+    private function refreshInBackground(): void
+    {
+        $this->agent->events()->defer(fn () => $this->refresh());
     }
 }

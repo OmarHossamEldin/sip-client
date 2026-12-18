@@ -6,7 +6,7 @@ use Reneknox\Sip\Transaction\InviteServerTransaction;
 use Reneknox\Sip\Transaction\NonInviteClientTransaction;
 use Reneknox\Sip\Transaction\NonInviteServerTransaction;
 use Reneknox\Sip\Transaction\TransactionLayer;
-use Reneknox\Sip\Transport\Protocol;
+use Reneknox\Sip\Transport\Enums\Protocol;
 use Tests\Support\FakeTransport;
 
 it('never retransmits requests over a reliable transport (RFC 3261 17.1.1.2)', function () {

@@ -4,8 +4,8 @@ namespace Reneknox\Sip\Behaviour;
 
 use Reneknox\Sip\Dialog\Dialog;
 use Reneknox\Sip\Dialog\DialogUsage;
+use Reneknox\Sip\Message\Enums\Method;
 use Reneknox\Sip\Message\Request;
-use Reneknox\Sip\Method;
 
 final class AckBehaviour
 {

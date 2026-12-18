@@ -1,6 +1,6 @@
 <?php
 
-namespace Reneknox\Sip\Transport;
+namespace Reneknox\Sip\Transport\Enums;
 
 enum Protocol: string
 {

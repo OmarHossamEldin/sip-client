@@ -1,9 +1,6 @@
 <?php
 
-namespace Reneknox\Sip;
-
-use Reneknox\Sip\Message\Request;
-use Reneknox\Sip\Message\Response;
+namespace Reneknox\Sip\Message;
 
 final class Exchange
 {

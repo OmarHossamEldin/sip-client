@@ -1,11 +1,11 @@
 <?php
 
 use Reneknox\Sip\Call\Call;
-use Reneknox\Sip\Call\CallOutcome;
-use Reneknox\Sip\Client;
-use Reneknox\Sip\RegistrationStatus;
+use Reneknox\Sip\Call\Enums\CallOutcome;
+use Reneknox\Sip\Client\Client;
+use Reneknox\Sip\Registration\Enums\RegistrationStatus;
 use Reneknox\Sip\Testing\LoadTest;
-use Reneknox\Sip\Transport\Protocol;
+use Reneknox\Sip\Transport\Enums\Protocol;
 use Reneknox\Sip\Transport\TlsOptions;
 
 function livePbx(Protocol $protocol = Protocol::Udp): Client

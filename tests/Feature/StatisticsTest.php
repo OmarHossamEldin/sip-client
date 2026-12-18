@@ -1,7 +1,7 @@
 <?php
 
 use Reneknox\Sip\Call\Call;
-use Reneknox\Sip\Call\CallOutcome;
+use Reneknox\Sip\Call\Enums\CallOutcome;
 use Reneknox\Sip\Testing\Statistics;
 
 it('times every request and counts its responses', function () {

@@ -1,6 +1,6 @@
 <?php
 
-namespace Reneknox\Sip;
+namespace Reneknox\Sip\Message\Enums;
 
 enum Method: string
 {

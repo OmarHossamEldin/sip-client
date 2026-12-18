@@ -2,14 +2,13 @@
 
 namespace Reneknox\Sip\Testing;
 
-use Reneknox\Sip\Call\Call;
-use Reneknox\Sip\Client;
-use Reneknox\Sip\Message\Response;
-use Reneknox\Sip\Transaction\ClientTransaction;
-use RuntimeException;
+use Reneknox\Sip\Client\Client;
 use Stringable;
 use Throwable;
 
+/**
+ * What a load test measured: request and call samples, iterations and errors, and the figures drawn from them.
+ */
 final class Statistics implements Stringable
 {
     private readonly float $startedAt;
@@ -30,7 +29,7 @@ final class Statistics implements Stringable
 
     public function __construct()
     {
-        $this->startedAt = self::now();
+        $this->startedAt = Clock::now();
     }
 
     public static function watching(Client ...$clients): self
@@ -45,15 +44,14 @@ final class Statistics implements Stringable
 
     public function watch(Client $client): self
     {
-        $client->userAgent()->transactions()->onClientTransaction($this->watchTransaction(...));
-        $client->onCall($this->watchCall(...));
+        (new StatisticsRecorder($this))->watch($client);
 
         return $this;
     }
 
     public function stop(): self
     {
-        $this->finishedAt ??= self::now();
+        $this->finishedAt ??= Clock::now();
 
         return $this;
     }
@@ -61,6 +59,17 @@ final class Statistics implements Stringable
     public function isRecording(): bool
     {
         return $this->finishedAt === null;
+    }
+
+    /** @param float $startedAt a Clock::now() reading */
+    public function recordRequest(string $method, int $status, float $startedAt, float $seconds, ?float $firstResponseAfter, bool $generatedLocally): void
+    {
+        $this->requests[] = new RequestSample($method, $status, $startedAt - $this->startedAt, $seconds, $firstResponseAfter, $generatedLocally);
+    }
+
+    public function recordCall(CallTimer $timer): void
+    {
+        $this->callTimers[] = $timer;
     }
 
     public function recordIteration(float $seconds, ?Throwable $error = null): void
@@ -73,7 +82,7 @@ final class Statistics implements Stringable
 
     public function elapsed(): float
     {
-        return ($this->finishedAt ?? self::now()) - $this->startedAt;
+        return ($this->finishedAt ?? Clock::now()) - $this->startedAt;
     }
 
     /** @return list<RequestSample> */
@@ -82,6 +91,14 @@ final class Statistics implements Stringable
         $method = $method === null ? null : strtoupper($method);
 
         return array_values(array_filter($this->requests, fn (RequestSample $sample) => $method === null || $sample->method === $method));
+    }
+
+    /** @return list<CallSample> outgoing and incoming calls, in the order they started */
+    public function allCalls(): array
+    {
+        $now = $this->finishedAt ?? Clock::now();
+
+        return array_values(array_filter(array_map(fn (CallTimer $timer) => $timer->sample($this->startedAt, $now), $this->callTimers)));
     }
 
     /** @return list<CallSample> */
@@ -170,149 +187,21 @@ final class Statistics implements Stringable
 
     public function report(): string
     {
-        $lines = [sprintf('Ran for %.2f s', $this->elapsed()), ''];
-
-        $methods = array_values(array_unique(array_map(fn (RequestSample $sample) => $sample->method, $this->requests)));
-        sort($methods);
-        if ($methods !== []) {
-            $lines[] = sprintf('%-10s %6s  %-28s %s', 'Requests', 'Sent', 'Responses', self::timingHeader());
-            foreach ($methods as $method) {
-                $statuses = [];
-                foreach ($this->statuses($method) as $status => $count) {
-                    $statuses[] = "{$count}x{$status}";
-                }
-                $lines[] = sprintf('%-10s %6d  %-28s %s', $method, count($this->requests($method)), implode(' ', $statuses), self::timingColumns($this->responseTime($method)));
-            }
-            $lines[] = '';
-        }
-
-        $calls = $this->calls();
-        if ($calls !== []) {
-            $outcomes = [];
-            foreach ($this->outcomes() as $outcome => $count) {
-                $outcomes[] = "{$outcome} {$count}";
-            }
-            $lines[] = sprintf('Calls: %d made, %d answered (%.1f%%), %.2f per second', count($calls), $this->answeredCalls(), 100 * $this->answeredCalls() / count($calls), $this->perSecond(count($calls)));
-            $lines[] = 'Outcomes: '.implode(', ', $outcomes);
-            $lines[] = sprintf('%-16s %s', '', self::timingHeader());
-            $lines[] = sprintf('%-16s %s', 'Time to ringing', self::timingColumns($this->timeToRinging()));
-            $lines[] = sprintf('%-16s %s', 'Time to answer', self::timingColumns($this->timeToAnswer()));
-            $lines[] = sprintf('%-16s %s', 'Talk time', self::timingColumns($this->talkTime()));
-            $lines[] = '';
-        }
-
-        if ($this->incomingCalls() !== []) {
-            $lines[] = sprintf('Incoming calls: %d', count($this->incomingCalls()));
-            $lines[] = '';
-        }
-
-        if ($this->iterations !== []) {
-            $lines[] = sprintf('Iterations: %d run, %d failed, %.2f per second', count($this->iterations), count($this->errors), $this->perSecond(count($this->iterations)));
-            $lines[] = sprintf('%-16s %s', '', self::timingHeader());
-            $lines[] = sprintf('%-16s %s', 'Iteration time', self::timingColumns($this->iterationTime()));
-            foreach (array_slice(array_count_values(array_map(fn (Throwable $error) => $error->getMessage(), $this->errors)), 0, 5, true) as $message => $count) {
-                $lines[] = "  {$count}x {$message}";
-            }
-        }
-
-        return rtrim(implode("\n", $lines))."\n";
+        return (new StatisticsReport($this))->render();
     }
 
     public function toCsv(): string
     {
-        $rows = [['type', 'name', 'result', 'started_ms', 'duration_ms', 'first_response_ms', 'answered_ms', 'local']];
-        foreach ($this->requests as $sample) {
-            $rows[] = ['request', $sample->method, (string) $sample->status, self::milliseconds($sample->startedAt), self::milliseconds($sample->seconds), self::milliseconds($sample->firstResponseAfter), '', $sample->generatedLocally ? '1' : '0'];
-        }
-        foreach ($this->allCalls() as $sample) {
-            $rows[] = ['call', $sample->incoming ? 'incoming' : 'outgoing', $sample->outcome->value, self::milliseconds($sample->startedAt), self::milliseconds($sample->seconds), self::milliseconds($sample->ringingAfter), self::milliseconds($sample->answeredAfter), '0'];
-        }
-
-        return implode('', array_map(fn (array $row) => implode(',', $row)."\n", $rows));
+        return (new StatisticsCsv($this))->render();
     }
 
     public function saveCsv(string $path): void
     {
-        if (file_put_contents($path, $this->toCsv()) === false) {
-            throw new RuntimeException("Cannot write statistics to {$path}");
-        }
+        (new StatisticsCsv($this))->save($path);
     }
 
     public function __toString(): string
     {
         return $this->report();
-    }
-
-    private function watchTransaction(ClientTransaction $transaction): void
-    {
-        if (! $this->isRecording()) {
-            return;
-        }
-
-        $started = self::now();
-        $firstResponse = null;
-        $transaction->onProvisional(function () use (&$firstResponse, $started): void {
-            $firstResponse ??= self::now() - $started;
-        });
-        $transaction->onFinal(function (Response $response) use (&$firstResponse, $started, $transaction): void {
-            $seconds = self::now() - $started;
-            $this->requests[] = new RequestSample(
-                $transaction->request->method,
-                $response->status,
-                $started - $this->startedAt,
-                $seconds,
-                $firstResponse ?? $seconds,
-                $transaction->failedLocally(),
-            );
-        });
-    }
-
-    private function watchCall(Call $call): void
-    {
-        if (! $this->isRecording()) {
-            return;
-        }
-
-        $timer = new CallTimer($call, self::now());
-        $this->callTimers[] = $timer;
-        $call->onRinging(function () use ($timer): void {
-            $timer->ringingAt ??= self::now();
-        });
-        $call->onAnswered(function () use ($timer): void {
-            $timer->answeredAt ??= self::now();
-        });
-        $call->onEnded(function () use ($timer): void {
-            $timer->endedAt ??= self::now();
-        });
-    }
-
-    /** @return list<CallSample> */
-    private function allCalls(): array
-    {
-        $now = $this->finishedAt ?? self::now();
-
-        return array_values(array_filter(array_map(fn (CallTimer $timer) => $timer->sample($this->startedAt, $now), $this->callTimers)));
-    }
-
-    private static function timingHeader(): string
-    {
-        return sprintf('%8s %8s %8s %8s %8s  (ms)', 'min', 'avg', 'p50', 'p95', 'max');
-    }
-
-    private static function timingColumns(Timing $timing): string
-    {
-        $values = [$timing->min(), $timing->average(), $timing->median(), $timing->percentile(95), $timing->max()];
-
-        return implode(' ', array_map(fn (?float $value) => sprintf('%8s', self::milliseconds($value, '-')), $values));
-    }
-
-    private static function milliseconds(?float $seconds, string $missing = ''): string
-    {
-        return $seconds === null ? $missing : number_format($seconds * 1000, 1, '.', '');
-    }
-
-    private static function now(): float
-    {
-        return hrtime(true) / 1e9;
     }
 }

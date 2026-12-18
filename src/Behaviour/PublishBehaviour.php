@@ -2,8 +2,8 @@
 
 namespace Reneknox\Sip\Behaviour;
 
+use Reneknox\Sip\Message\Enums\Method;
 use Reneknox\Sip\Message\Request;
-use Reneknox\Sip\Method;
 
 final class PublishBehaviour extends Behaviour
 {

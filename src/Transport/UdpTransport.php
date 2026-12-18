@@ -6,6 +6,7 @@ use Amp\Dns\DnsRecord;
 use Amp\Socket\InternetAddress;
 use Amp\Socket\ResourceUdpSocket;
 use Closure;
+use Reneknox\Sip\Transport\Enums\Protocol;
 use RuntimeException;
 
 use function Amp\async;

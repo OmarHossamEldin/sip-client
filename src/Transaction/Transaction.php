@@ -3,6 +3,7 @@
 namespace Reneknox\Sip\Transaction;
 
 use Closure;
+use Reneknox\Sip\Transaction\Enums\TransactionState;
 use Revolt\EventLoop;
 
 abstract class Transaction

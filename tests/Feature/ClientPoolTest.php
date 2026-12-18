@@ -1,8 +1,8 @@
 <?php
 
-use Reneknox\Sip\Account;
-use Reneknox\Sip\AccountList;
-use Reneknox\Sip\ClientPool;
+use Reneknox\Sip\Account\Account;
+use Reneknox\Sip\Account\AccountList;
+use Reneknox\Sip\Client\ClientPool;
 use Reneknox\Sip\Testing\LoadTest;
 use Tests\Support\FakeTransport;
 use Tests\Support\ScriptedPbx;

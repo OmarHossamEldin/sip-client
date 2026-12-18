@@ -1,8 +1,8 @@
 <?php
 
 use Reneknox\Sip\Message\Request;
-use Reneknox\Sip\Subscription;
-use Reneknox\Sip\SubscriptionStatus;
+use Reneknox\Sip\Subscription\Enums\SubscriptionStatus;
+use Reneknox\Sip\Subscription\Subscription;
 use Tests\Support\ScriptedPbx;
 
 it('subscribes and receives the NOTIFY that follows (RFC 6665)', function () {

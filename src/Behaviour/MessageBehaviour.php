@@ -2,10 +2,10 @@
 
 namespace Reneknox\Sip\Behaviour;
 
-use Reneknox\Sip\IncomingMessage;
+use Reneknox\Sip\Message\Enums\Method;
 use Reneknox\Sip\Message\Request;
 use Reneknox\Sip\Message\Uri;
-use Reneknox\Sip\Method;
+use Reneknox\Sip\Messaging\IncomingMessage;
 
 final class MessageBehaviour extends Behaviour
 {
@@ -22,6 +22,6 @@ final class MessageBehaviour extends Behaviour
     public function handle(IncomingRequest $incoming): void
     {
         $incoming->respond(200);
-        $this->agent->receiveMessage(IncomingMessage::from($incoming->request));
+        $this->agent->events()->message(IncomingMessage::from($incoming->request));
     }
 }

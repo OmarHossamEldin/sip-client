@@ -6,7 +6,7 @@ use Reneknox\Sip\Dialog\DialogUsage;
 use Reneknox\Sip\Message\Request;
 use Reneknox\Sip\Message\Response;
 use Reneknox\Sip\Transaction\ServerTransaction;
-use Reneknox\Sip\UserAgent;
+use Reneknox\Sip\UserAgent\UserAgent;
 
 final class IncomingRequest
 {
@@ -20,7 +20,7 @@ final class IncomingRequest
     /** @param array<string, string|list<string>> $headers */
     public function respond(int $status, array $headers = [], string $body = '', ?string $contentType = null, ?string $toTag = null): Response
     {
-        $response = Response::for($this->request, $status, $toTag ?? $this->agent->newTag());
+        $response = Response::for($this->request, $status, $toTag ?? $this->agent->endpoint()->newTag());
         foreach ($headers as $name => $value) {
             $response = is_array($value) ? $response->withHeaderValues($name, $value) : $response->withHeader($name, $value);
         }

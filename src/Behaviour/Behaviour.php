@@ -2,8 +2,8 @@
 
 namespace Reneknox\Sip\Behaviour;
 
-use Reneknox\Sip\Method;
-use Reneknox\Sip\UserAgent;
+use Reneknox\Sip\Message\Enums\Method;
+use Reneknox\Sip\UserAgent\UserAgent;
 
 abstract class Behaviour
 {

@@ -2,16 +2,16 @@
 
 use Amp\Socket\ClientTlsContext;
 use Amp\Socket\ConnectContext;
-use Reneknox\Sip\Account;
-use Reneknox\Sip\Client;
+use Reneknox\Sip\Account\Account;
+use Reneknox\Sip\Client\Client;
+use Reneknox\Sip\Message\Enums\Method;
 use Reneknox\Sip\Message\Headers;
 use Reneknox\Sip\Message\Request;
 use Reneknox\Sip\Message\Response;
 use Reneknox\Sip\Message\Uri;
 use Reneknox\Sip\Message\Via;
-use Reneknox\Sip\Method;
-use Reneknox\Sip\RegistrationStatus;
-use Reneknox\Sip\Transport\Protocol;
+use Reneknox\Sip\Registration\Enums\RegistrationStatus;
+use Reneknox\Sip\Transport\Enums\Protocol;
 use Reneknox\Sip\Transport\StreamTransport;
 use Reneknox\Sip\Transport\TlsOptions;
 use Tests\Support\LoopbackServer;

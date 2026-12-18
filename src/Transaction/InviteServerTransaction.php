@@ -5,6 +5,7 @@ namespace Reneknox\Sip\Transaction;
 use Closure;
 use Reneknox\Sip\Message\Request;
 use Reneknox\Sip\Message\Response;
+use Reneknox\Sip\Transaction\Enums\TransactionState;
 
 final class InviteServerTransaction extends ServerTransaction
 {

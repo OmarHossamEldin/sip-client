@@ -5,10 +5,10 @@ use Reneknox\Sip\Message\Parser;
 use Reneknox\Sip\Message\Request;
 use Reneknox\Sip\Message\Response;
 use Reneknox\Sip\Message\Uri;
+use Reneknox\Sip\Transaction\Enums\TransactionState;
 use Reneknox\Sip\Transaction\InviteServerTransaction;
 use Reneknox\Sip\Transaction\NonInviteServerTransaction;
 use Reneknox\Sip\Transaction\ServerTransaction;
-use Reneknox\Sip\Transaction\TransactionState;
 
 function incoming(string $method): Request
 {

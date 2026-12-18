@@ -1,9 +1,9 @@
 <?php
 
+use Reneknox\Sip\Message\Enums\Method;
 use Reneknox\Sip\Message\Request;
 use Reneknox\Sip\Message\Uri;
 use Reneknox\Sip\Message\Via;
-use Reneknox\Sip\Method;
 
 it('renders the request line, headers, an automatic Content-Length and the body', function () {
     $request = Request::create(Method::MESSAGE, new Uri('1002', 'pbx'))

@@ -2,7 +2,7 @@
 
 namespace Reneknox\Sip\Testing;
 
-use Reneknox\Sip\Call\CallOutcome;
+use Reneknox\Sip\Call\Enums\CallOutcome;
 
 final class CallSample
 {

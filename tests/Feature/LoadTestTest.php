@@ -1,8 +1,8 @@
 <?php
 
 use Amp\DeferredCancellation;
-use Reneknox\Sip\Call\CallOutcome;
-use Reneknox\Sip\Client;
+use Reneknox\Sip\Call\Enums\CallOutcome;
+use Reneknox\Sip\Client\Client;
 use Reneknox\Sip\Testing\LoadTest;
 use Revolt\EventLoop;
 

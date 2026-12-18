@@ -2,7 +2,7 @@
 
 namespace Reneknox\Sip\Message;
 
-use Reneknox\Sip\Method;
+use Reneknox\Sip\Message\Enums\Method;
 
 final class Request extends SipMessage
 {
