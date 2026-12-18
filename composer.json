@@ -1,0 +1,54 @@
+{
+    "name": "reneknox/sip",
+    "description": "A SIP client for PHP: register, make and answer calls, DTMF, hold, transfer, messages and presence.",
+    "keywords": [
+        "sip",
+        "voip",
+        "signalling"
+    ],
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Omar Hossam Eldin",
+            "email": "okandil273@gmail.com"
+        }
+    ],
+    "require": {
+        "php": "^8.4",
+        "amphp/amp": "^3",
+        "amphp/socket": "^2"
+    },
+    "autoload": {
+        "psr-4": {
+            "Reneknox\\Sip\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "require-dev": {
+        "laravel/pint": "^1.21",
+        "pestphp/pest": "^5.4",
+        "phpstan/phpstan": "^2.4"
+    },
+    "scripts": {
+        "test": "pest",
+        "lint": "pint",
+        "lint:check": "pint --test",
+        "analyse": "phpstan analyse --memory-limit=512M",
+        "check": [
+            "@lint:check",
+            "@analyse",
+            "@test"
+        ]
+    },
+    "homepage": "https://github.com/OmarHossamEldin/sip"
+}
