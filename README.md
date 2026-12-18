@@ -532,9 +532,6 @@ SIP_TEST_HOST=127.0.0.1 SIP_TEST_USERNAME=1001 SIP_TEST_PASSWORD=secret vendor/b
 The live tests use UDP. Add `SIP_TEST_PROTOCOLS=udp,tcp,tls` to also test TCP and TLS, and
 `SIP_TEST_TLS_VERIFY=0` if your PBX uses a self-signed certificate.
 
-Every push is checked on GitHub Actions. Pushing a version tag such as `v1.2.0` runs the checks, creates a
-GitHub release, and publishes the new version to Packagist.
-
 ## License
 
 MIT. See [LICENSE](LICENSE).

@@ -1,10 +1,9 @@
 name: Tests
 
 on:
-  push:
-    branches: [main, master]
   pull_request:
   workflow_call:
+  workflow_dispatch:
 
 jobs:
   check:
@@ -33,4 +32,3 @@ jobs:
 
       - name: Tests
         run: composer test
-
