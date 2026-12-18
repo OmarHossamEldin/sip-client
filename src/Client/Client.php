@@ -15,21 +15,17 @@ use Reneknox\Sip\Message\Exchange;
 use Reneknox\Sip\Message\NameAddress;
 use Reneknox\Sip\Message\Request;
 use Reneknox\Sip\Message\Response;
-use Reneknox\Sip\Message\Via;
 use Reneknox\Sip\Messaging\IncomingMessage;
 use Reneknox\Sip\Publication\Publication;
 use Reneknox\Sip\Registration\Registration;
 use Reneknox\Sip\Subscription\Subscription;
-use Reneknox\Sip\Testing\RawCapture;
 use Reneknox\Sip\Testing\RawExchange;
-use Reneknox\Sip\Testing\RawMessage;
+use Reneknox\Sip\Testing\RawSender;
 use Reneknox\Sip\Transaction\Timers;
 use Reneknox\Sip\Transport\Enums\Protocol;
-use Reneknox\Sip\Transport\LocalAddress;
-use Reneknox\Sip\Transport\StreamTransport;
 use Reneknox\Sip\Transport\TlsOptions;
 use Reneknox\Sip\Transport\Transport;
-use Reneknox\Sip\Transport\UdpTransport;
+use Reneknox\Sip\Transport\TransportFactory;
 use Reneknox\Sip\UserAgent\UserAgent;
 use Throwable;
 
@@ -56,7 +52,7 @@ final class Client
 
     public function __construct(Account $account, ?Transport $transport = null, Timers $timers = new Timers)
     {
-        $transport ??= UdpTransport::bind(LocalAddress::towards($account->host));
+        $transport ??= TransportFactory::open(Protocol::Udp, $account->host);
 
         $this->agent = new UserAgent($account, $transport, $timers);
         $this->registration = new Registration($this->agent);
@@ -91,18 +87,7 @@ final class Client
         int $localPort = 0,
         Timers $timers = new Timers,
     ): self {
-        return new self($account, self::openTransport($protocol, $account->host, $localPort, $tls), $timers);
-    }
-
-    private static function openTransport(Protocol $protocol, string $host, int $localPort, TlsOptions $tls): Transport
-    {
-        $localHost = LocalAddress::towards($host);
-
-        return match ($protocol) {
-            Protocol::Udp => UdpTransport::bind($localHost, $localPort),
-            Protocol::Tcp => StreamTransport::tcp($localHost, $localPort),
-            Protocol::Tls => StreamTransport::tls($localHost, $tls, $localPort),
-        };
+        return new self($account, TransportFactory::open($protocol, $account->host, $localPort, $tls), $timers);
     }
 
     public function account(): Account
@@ -279,33 +264,7 @@ final class Client
         ?string $host = null,
         ?int $port = null,
     ): RawExchange {
-        $account = $this->agent->account;
-        $data = RawMessage::fill($message, [
-            'local_ip' => $this->agent->endpoint()->host(),
-            'local_port' => (string) $this->agent->endpoint()->port(),
-            'remote_ip' => $host ?? $account->host,
-            'remote_port' => (string) ($port ?? $account->port),
-            'transport' => $this->agent->endpoint()->protocol()->value,
-            'username' => $account->username,
-            'domain' => $account->domain,
-            'branch' => Via::newBranch(),
-            'call_id' => $this->agent->endpoint()->newCallId(),
-            'tag' => $this->agent->endpoint()->newTag(),
-        ], $tidy);
-
-        $capture = new RawCapture(RawMessage::callId($data), $untilFinalResponse);
-        $transactions = $this->agent->transactions();
-        $listener = $capture->listener(...);
-        $transactions->onTrace($listener);
-
-        try {
-            $transactions->sendRaw($data, $host ?? $account->host, $port ?? $account->port);
-            $capture->wait($waitFor);
-        } finally {
-            $transactions->removeTraceListener($listener);
-        }
-
-        return new RawExchange($data, $capture->received());
+        return (new RawSender($this->agent))->send($message, $waitFor, $untilFinalResponse, $tidy, $host, $port);
     }
 
     public function listen(?Cancellation $cancellation = null): void
