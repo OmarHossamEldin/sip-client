@@ -3,6 +3,7 @@
 namespace Reneknox\Sip\Transaction;
 
 use Reneknox\Sip\Message\Response;
+use Reneknox\Sip\Transaction\Enums\TransactionState;
 
 final class NonInviteClientTransaction extends ClientTransaction
 {

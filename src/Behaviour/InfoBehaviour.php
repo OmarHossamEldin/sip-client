@@ -5,8 +5,8 @@ namespace Reneknox\Sip\Behaviour;
 use InvalidArgumentException;
 use Reneknox\Sip\Call\Call;
 use Reneknox\Sip\Dialog\Dialog;
+use Reneknox\Sip\Message\Enums\Method;
 use Reneknox\Sip\Message\Request;
-use Reneknox\Sip\Method;
 
 final class InfoBehaviour extends Behaviour
 {

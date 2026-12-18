@@ -1,28 +1,36 @@
 <?php
 
-namespace Reneknox\Sip;
+namespace Reneknox\Sip\Client;
 
 use Amp\Cancellation;
 use Amp\DeferredFuture;
 use Closure;
+use Reneknox\Sip\Account\Account;
 use Reneknox\Sip\Behaviour\MessageBehaviour;
 use Reneknox\Sip\Behaviour\OptionsBehaviour;
 use Reneknox\Sip\Call\Call;
-use Reneknox\Sip\Call\CallOutcome;
+use Reneknox\Sip\Call\Enums\CallOutcome;
+use Reneknox\Sip\Message\Enums\Method;
+use Reneknox\Sip\Message\Exchange;
 use Reneknox\Sip\Message\NameAddress;
 use Reneknox\Sip\Message\Request;
 use Reneknox\Sip\Message\Response;
 use Reneknox\Sip\Message\Via;
+use Reneknox\Sip\Messaging\IncomingMessage;
+use Reneknox\Sip\Publication\Publication;
+use Reneknox\Sip\Registration\Registration;
+use Reneknox\Sip\Subscription\Subscription;
 use Reneknox\Sip\Testing\RawCapture;
 use Reneknox\Sip\Testing\RawExchange;
 use Reneknox\Sip\Testing\RawMessage;
 use Reneknox\Sip\Transaction\Timers;
+use Reneknox\Sip\Transport\Enums\Protocol;
 use Reneknox\Sip\Transport\LocalAddress;
-use Reneknox\Sip\Transport\Protocol;
 use Reneknox\Sip\Transport\StreamTransport;
 use Reneknox\Sip\Transport\TlsOptions;
 use Reneknox\Sip\Transport\Transport;
 use Reneknox\Sip\Transport\UdpTransport;
+use Reneknox\Sip\UserAgent\UserAgent;
 use Throwable;
 
 final class Client

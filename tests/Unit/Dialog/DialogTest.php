@@ -1,8 +1,8 @@
 <?php
 
 use Reneknox\Sip\Dialog\Dialog;
+use Reneknox\Sip\Message\Enums\Method;
 use Reneknox\Sip\Message\Response;
-use Reneknox\Sip\Method;
 
 function answered(array $recordRoutes = ['<sip:p1;lr>', '<sip:p2;lr>']): Response
 {

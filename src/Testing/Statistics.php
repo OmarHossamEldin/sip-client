@@ -3,7 +3,7 @@
 namespace Reneknox\Sip\Testing;
 
 use Reneknox\Sip\Call\Call;
-use Reneknox\Sip\Client;
+use Reneknox\Sip\Client\Client;
 use Reneknox\Sip\Message\Response;
 use Reneknox\Sip\Transaction\ClientTransaction;
 use RuntimeException;

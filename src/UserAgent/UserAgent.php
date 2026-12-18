@@ -1,9 +1,10 @@
 <?php
 
-namespace Reneknox\Sip;
+namespace Reneknox\Sip\UserAgent;
 
 use Closure;
 use InvalidArgumentException;
+use Reneknox\Sip\Account\Account;
 use Reneknox\Sip\Auth\Challenge;
 use Reneknox\Sip\Auth\DigestAuthenticator;
 use Reneknox\Sip\Behaviour\AckBehaviour;
@@ -25,17 +26,21 @@ use Reneknox\Sip\Behaviour\UpdateBehaviour;
 use Reneknox\Sip\Call\Call;
 use Reneknox\Sip\Dialog\Dialog;
 use Reneknox\Sip\Dialog\DialogUsage;
+use Reneknox\Sip\Message\Enums\Method;
+use Reneknox\Sip\Message\Exchange;
 use Reneknox\Sip\Message\NameAddress;
 use Reneknox\Sip\Message\Request;
 use Reneknox\Sip\Message\Response;
 use Reneknox\Sip\Message\Uri;
 use Reneknox\Sip\Message\Via;
+use Reneknox\Sip\Messaging\IncomingMessage;
+use Reneknox\Sip\Subscription\Subscription;
 use Reneknox\Sip\Transaction\ClientTransaction;
 use Reneknox\Sip\Transaction\InviteServerTransaction;
 use Reneknox\Sip\Transaction\ServerTransaction;
 use Reneknox\Sip\Transaction\Timers;
 use Reneknox\Sip\Transaction\TransactionLayer;
-use Reneknox\Sip\Transport\Protocol;
+use Reneknox\Sip\Transport\Enums\Protocol;
 use Reneknox\Sip\Transport\Transport;
 use Throwable;
 

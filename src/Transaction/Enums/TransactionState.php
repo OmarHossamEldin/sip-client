@@ -1,6 +1,6 @@
 <?php
 
-namespace Reneknox\Sip\Transaction;
+namespace Reneknox\Sip\Transaction\Enums;
 
 enum TransactionState
 {

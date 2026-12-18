@@ -1,6 +1,6 @@
 <?php
 
-namespace Reneknox\Sip;
+namespace Reneknox\Sip\Subscription;
 
 use Closure;
 use Reneknox\Sip\Behaviour\NotifyBehaviour;
@@ -11,7 +11,9 @@ use Reneknox\Sip\Message\Parameters;
 use Reneknox\Sip\Message\Request;
 use Reneknox\Sip\Message\Response;
 use Reneknox\Sip\Message\Uri;
+use Reneknox\Sip\Subscription\Enums\SubscriptionStatus;
 use Reneknox\Sip\Transaction\ClientTransaction;
+use Reneknox\Sip\UserAgent\UserAgent;
 use Revolt\EventLoop;
 
 final class Subscription implements DialogUsage

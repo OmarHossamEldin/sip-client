@@ -7,8 +7,8 @@ use Amp\CancelledException;
 use Closure;
 use InvalidArgumentException;
 use Reneknox\Sip\Call\Call;
-use Reneknox\Sip\Client;
-use Reneknox\Sip\ClientPool;
+use Reneknox\Sip\Client\Client;
+use Reneknox\Sip\Client\ClientPool;
 use Revolt\EventLoop;
 use Throwable;
 

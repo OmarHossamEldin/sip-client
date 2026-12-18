@@ -1,6 +1,6 @@
 <?php
 
-namespace Reneknox\Sip;
+namespace Reneknox\Sip\Messaging;
 
 use Reneknox\Sip\Message\NameAddress;
 use Reneknox\Sip\Message\Request;

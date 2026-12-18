@@ -1,6 +1,6 @@
 <?php
 
-namespace Reneknox\Sip;
+namespace Reneknox\Sip\Account;
 
 use Closure;
 use InvalidArgumentException;

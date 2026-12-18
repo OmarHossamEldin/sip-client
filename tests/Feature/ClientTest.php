@@ -1,9 +1,9 @@
 <?php
 
 use Amp\TimeoutCancellation;
-use Reneknox\Sip\Account;
-use Reneknox\Sip\Call\CallOutcome;
-use Reneknox\Sip\Client;
+use Reneknox\Sip\Account\Account;
+use Reneknox\Sip\Call\Enums\CallOutcome;
+use Reneknox\Sip\Client\Client;
 use Reneknox\Sip\Transaction\Timers;
 use Revolt\EventLoop;
 use Tests\Support\FakeTransport;

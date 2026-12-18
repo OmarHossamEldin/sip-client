@@ -2,12 +2,12 @@
 
 namespace Reneknox\Sip\Dialog;
 
+use Reneknox\Sip\Message\Enums\Method;
 use Reneknox\Sip\Message\Headers;
 use Reneknox\Sip\Message\NameAddress;
 use Reneknox\Sip\Message\Request;
 use Reneknox\Sip\Message\Response;
 use Reneknox\Sip\Message\Uri;
-use Reneknox\Sip\Method;
 
 final class Dialog
 {

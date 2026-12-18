@@ -6,7 +6,7 @@ use Reneknox\Sip\Dialog\DialogUsage;
 use Reneknox\Sip\Message\Request;
 use Reneknox\Sip\Message\Response;
 use Reneknox\Sip\Transaction\ServerTransaction;
-use Reneknox\Sip\UserAgent;
+use Reneknox\Sip\UserAgent\UserAgent;
 
 final class IncomingRequest
 {

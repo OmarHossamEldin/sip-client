@@ -4,6 +4,7 @@ namespace Reneknox\Sip\Transaction;
 
 use Reneknox\Sip\Message\Request;
 use Reneknox\Sip\Message\Response;
+use Reneknox\Sip\Transaction\Enums\TransactionState;
 
 final class NonInviteServerTransaction extends ServerTransaction
 {

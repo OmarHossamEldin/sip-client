@@ -1,8 +1,8 @@
 <?php
 
 use Reneknox\Sip\Call\Call;
-use Reneknox\Sip\Call\CallOutcome;
-use Reneknox\Sip\Call\CallStatus;
+use Reneknox\Sip\Call\Enums\CallOutcome;
+use Reneknox\Sip\Call\Enums\CallStatus;
 use Tests\Support\ScriptedPbx;
 
 it('places a call, acknowledges the answer and hangs up with BYE', function () {

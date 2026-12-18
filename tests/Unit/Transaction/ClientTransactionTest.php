@@ -6,10 +6,10 @@ use Reneknox\Sip\Message\Request;
 use Reneknox\Sip\Message\Response;
 use Reneknox\Sip\Message\Uri;
 use Reneknox\Sip\Message\Via;
+use Reneknox\Sip\Transaction\Enums\TransactionState;
 use Reneknox\Sip\Transaction\InviteClientTransaction;
 use Reneknox\Sip\Transaction\NonInviteClientTransaction;
 use Reneknox\Sip\Transaction\Timers;
-use Reneknox\Sip\Transaction\TransactionState;
 
 function outgoing(string $method): Request
 {

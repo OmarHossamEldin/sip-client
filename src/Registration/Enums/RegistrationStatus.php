@@ -1,6 +1,6 @@
 <?php
 
-namespace Reneknox\Sip;
+namespace Reneknox\Sip\Registration\Enums;
 
 enum RegistrationStatus: string
 {

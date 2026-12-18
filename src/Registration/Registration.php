@@ -1,10 +1,13 @@
 <?php
 
-namespace Reneknox\Sip;
+namespace Reneknox\Sip\Registration;
 
 use Reneknox\Sip\Behaviour\RegisterBehaviour;
+use Reneknox\Sip\Message\Exchange;
 use Reneknox\Sip\Message\NameAddress;
 use Reneknox\Sip\Message\Response;
+use Reneknox\Sip\Registration\Enums\RegistrationStatus;
+use Reneknox\Sip\UserAgent\UserAgent;
 use Revolt\EventLoop;
 
 final class Registration

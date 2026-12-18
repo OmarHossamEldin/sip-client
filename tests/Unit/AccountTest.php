@@ -1,6 +1,6 @@
 <?php
 
-use Reneknox\Sip\Account;
+use Reneknox\Sip\Account\Account;
 
 it('fills the domain, port and auth username from the essentials', function () {
     $account = new Account('pbx.local', '1001', 'secret');

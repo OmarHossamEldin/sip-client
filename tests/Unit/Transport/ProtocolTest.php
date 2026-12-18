@@ -1,7 +1,7 @@
 <?php
 
 use Reneknox\Sip\Message\Via;
-use Reneknox\Sip\Transport\Protocol;
+use Reneknox\Sip\Transport\Enums\Protocol;
 
 it('knows which transports are reliable and their default ports', function () {
     expect(Protocol::Udp->isReliable())->toBeFalse()

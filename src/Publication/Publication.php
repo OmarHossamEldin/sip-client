@@ -1,8 +1,9 @@
 <?php
 
-namespace Reneknox\Sip;
+namespace Reneknox\Sip\Publication;
 
 use Reneknox\Sip\Behaviour\PublishBehaviour;
+use Reneknox\Sip\UserAgent\UserAgent;
 use Revolt\EventLoop;
 
 final class Publication

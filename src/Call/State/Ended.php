@@ -3,7 +3,7 @@
 namespace Reneknox\Sip\Call\State;
 
 use Reneknox\Sip\Call\Call;
-use Reneknox\Sip\Call\CallStatus;
+use Reneknox\Sip\Call\Enums\CallStatus;
 use Reneknox\Sip\Message\Response;
 
 final class Ended extends CallState

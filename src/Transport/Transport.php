@@ -3,6 +3,7 @@
 namespace Reneknox\Sip\Transport;
 
 use Closure;
+use Reneknox\Sip\Transport\Enums\Protocol;
 
 interface Transport
 {

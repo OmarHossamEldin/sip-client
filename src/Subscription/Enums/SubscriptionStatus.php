@@ -1,6 +1,6 @@
 <?php
 
-namespace Reneknox\Sip;
+namespace Reneknox\Sip\Subscription\Enums;
 
 enum SubscriptionStatus: string
 {

@@ -1,6 +1,6 @@
 <?php
 
-use Reneknox\Sip\AccountList;
+use Reneknox\Sip\Account\AccountList;
 
 function csvFile(string $contents): string
 {

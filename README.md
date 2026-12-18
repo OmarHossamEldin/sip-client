@@ -82,7 +82,7 @@ This script signs in, calls extension 1002, presses some keys once they answer, 
 require 'vendor/autoload.php';
 
 use Reneknox\Sip\Call\Call;
-use Reneknox\Sip\Client;
+use Reneknox\Sip\Client\Client;
 
 $client = Client::connect(host: 'pbx.example.com', username: '1001', password: 'secret');
 $client->register();
@@ -129,7 +129,7 @@ UDP works with every PBX and is the default. Use TCP when messages get too big f
 firewall drops UDP, and TLS to encrypt everything between you and the PBX:
 
 ```php
-use Reneknox\Sip\Transport\Protocol;
+use Reneknox\Sip\Transport\Enums\Protocol;
 use Reneknox\Sip\Transport\TlsOptions;
 
 $client = Client::connect(host: 'pbx.example.com', username: '1001', password: 'secret', protocol: Protocol::Tcp);
@@ -408,8 +408,8 @@ per second.
 Load accounts from a CSV file, or make a numbered range, and connect a client for each:
 
 ```php
-use Reneknox\Sip\AccountList;
-use Reneknox\Sip\ClientPool;
+use Reneknox\Sip\Account\AccountList;
+use Reneknox\Sip\Client\ClientPool;
 
 $accounts = AccountList::fromCsv('accounts.csv', host: 'pbx.example.com');
 $accounts = AccountList::range('pbx.example.com', from: 2000, to: 2099, password: 'secret');

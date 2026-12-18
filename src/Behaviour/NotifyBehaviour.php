@@ -3,8 +3,8 @@
 namespace Reneknox\Sip\Behaviour;
 
 use Reneknox\Sip\Call\Call;
-use Reneknox\Sip\Method;
-use Reneknox\Sip\Subscription;
+use Reneknox\Sip\Message\Enums\Method;
+use Reneknox\Sip\Subscription\Subscription;
 
 final class NotifyBehaviour extends Behaviour
 {

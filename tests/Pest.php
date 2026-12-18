@@ -1,9 +1,9 @@
 <?php
 
-use Reneknox\Sip\Account;
-use Reneknox\Sip\Client;
+use Reneknox\Sip\Account\Account;
+use Reneknox\Sip\Client\Client;
 use Reneknox\Sip\Transaction\Timers;
-use Reneknox\Sip\UserAgent;
+use Reneknox\Sip\UserAgent\UserAgent;
 use Revolt\EventLoop;
 use Tests\Support\FakeTransport;
 use Tests\Support\ScriptedPbx;

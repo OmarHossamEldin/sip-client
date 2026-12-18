@@ -2,7 +2,7 @@
 
 namespace Reneknox\Sip\Call\State;
 
-use Reneknox\Sip\Call\CallStatus;
+use Reneknox\Sip\Call\Enums\CallStatus;
 
 final class RingingLocally extends Offered
 {
