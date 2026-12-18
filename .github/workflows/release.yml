@@ -79,4 +79,4 @@ jobs:
           fi
           curl --fail-with-body -sS -X POST -H 'Content-Type: application/json' \
             "https://packagist.org/api/update-package?username=${PACKAGIST_USERNAME}&apiToken=${PACKAGIST_TOKEN}" \
-            -d '{"repository":{"url":"https://github.com/OmarHossamEldin/sip"}}'
+            -d '{"repository":{"url":"https://github.com/OmarHossamEldin/sip-client"}}'

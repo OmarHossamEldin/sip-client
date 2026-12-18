@@ -1,6 +1,6 @@
 # reneknox/sip-client
 
-[![Tests](https://github.com/OmarHossamEldin/sip/actions/workflows/tests.yml/badge.svg)](https://github.com/OmarHossamEldin/sip/actions/workflows/tests.yml)
+[![Tests](https://github.com/OmarHossamEldin/sip-client/actions/workflows/tests.yml/badge.svg)](https://github.com/OmarHossamEldin/sip-client/actions/workflows/tests.yml)
 [![Latest version](https://img.shields.io/packagist/v/reneknox/sip-client.svg)](https://packagist.org/packages/reneknox/sip-client)
 [![License](https://img.shields.io/packagist/l/reneknox/sip-client.svg)](LICENSE)
 
