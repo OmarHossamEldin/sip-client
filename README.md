@@ -1,8 +1,8 @@
-# reneknox/sip
+# reneknox/sip-client
 
 [![Tests](https://github.com/OmarHossamEldin/sip/actions/workflows/tests.yml/badge.svg)](https://github.com/OmarHossamEldin/sip/actions/workflows/tests.yml)
-[![Latest version](https://img.shields.io/packagist/v/reneknox/sip.svg)](https://packagist.org/packages/reneknox/sip)
-[![License](https://img.shields.io/packagist/l/reneknox/sip.svg)](LICENSE)
+[![Latest version](https://img.shields.io/packagist/v/reneknox/sip-client.svg)](https://packagist.org/packages/reneknox/sip-client)
+[![License](https://img.shields.io/packagist/l/reneknox/sip-client.svg)](LICENSE)
 
 **A SIP phone you control from PHP.**
 
@@ -67,7 +67,7 @@ play or record audio.
 ## Installation
 
 ```bash
-composer require reneknox/sip
+composer require reneknox/sip-client
 ```
 
 You need **PHP 8.4 or newer**.

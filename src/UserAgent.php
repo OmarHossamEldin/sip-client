@@ -43,7 +43,7 @@ use function Amp\async;
 
 final class UserAgent
 {
-    public const NAME = 'reneknox/sip';
+    public const NAME = 'reneknox/sip-client';
 
     private const SUPPORTED_EXTENSIONS = ['100rel'];
 

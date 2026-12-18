@@ -61,7 +61,7 @@ it('answers OPTIONS with what it supports', function () {
         ->and($response->headerValues('Allow'))->toBe(['ACK', 'INVITE', 'CANCEL', 'BYE', 'OPTIONS', 'MESSAGE', 'INFO', 'NOTIFY', 'UPDATE', 'PRACK'])
         ->and($response->header('Accept'))->toBe('application/sdp')
         ->and($response->header('Supported'))->toBe('100rel')
-        ->and($response->header('Server'))->toBe('reneknox/sip');
+        ->and($response->header('Server'))->toBe('reneknox/sip-client');
 });
 
 it('answers unknown methods with 501, unsupported methods with 405 and unknown extensions with 420', function () {
