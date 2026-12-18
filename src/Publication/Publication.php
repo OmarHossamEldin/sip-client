@@ -3,14 +3,14 @@
 namespace Reneknox\Sip\Publication;
 
 use Reneknox\Sip\Behaviour\PublishBehaviour;
+use Reneknox\Sip\Scheduling\RefreshTimer;
 use Reneknox\Sip\UserAgent\UserAgent;
-use Revolt\EventLoop;
 
 final class Publication
 {
     private ?string $entityTag = null;
 
-    private ?string $refreshTimer = null;
+    private readonly RefreshTimer $refreshTimer;
 
     public function __construct(
         private readonly UserAgent $agent,
@@ -18,7 +18,9 @@ final class Publication
         private string $body,
         private string $contentType,
         private int $expires = 3600,
-    ) {}
+    ) {
+        $this->refreshTimer = new RefreshTimer($this->refreshInBackground(...));
+    }
 
     public function entityTag(): ?string
     {
@@ -97,22 +99,16 @@ final class Publication
 
     private function scheduleRefresh(int $expires): void
     {
-        $this->stopRefreshing();
-        if ($expires <= 0) {
-            return;
-        }
-
-        $this->refreshTimer = EventLoop::unreference(EventLoop::delay(max(1, $expires * 0.9), function (): void {
-            $this->refreshTimer = null;
-            $this->agent->events()->defer(fn () => $this->refresh());
-        }));
+        $this->refreshTimer->scheduleIn($expires <= 0 ? 0 : max(1, $expires * 0.9));
     }
 
     private function stopRefreshing(): void
     {
-        if ($this->refreshTimer !== null) {
-            EventLoop::cancel($this->refreshTimer);
-            $this->refreshTimer = null;
-        }
+        $this->refreshTimer->cancel();
+    }
+
+    private function refreshInBackground(): void
+    {
+        $this->agent->events()->defer(fn () => $this->refresh());
     }
 }
