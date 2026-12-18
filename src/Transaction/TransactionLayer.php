@@ -8,7 +8,6 @@ use Reneknox\Sip\Message\Parser;
 use Reneknox\Sip\Message\Request;
 use Reneknox\Sip\Message\Response;
 use Reneknox\Sip\Message\SipMessage;
-use Reneknox\Sip\Message\Via;
 use Reneknox\Sip\Transport\Transport;
 use Throwable;
 
@@ -29,8 +28,7 @@ final class TransactionLayer
     /** @var list<Closure(string, string): void> */
     private array $traceListeners = [];
 
-    /** @var array<string, array{string, int}> */
-    private array $responseRoutes = [];
+    private readonly ResponseRoutes $responseRoutes;
 
     /** @var list<Closure(ClientTransaction): void> */
     private array $clientTransactionListeners = [];
@@ -42,6 +40,7 @@ final class TransactionLayer
         private readonly Timers $timers,
     ) {
         $this->reliable = $transport->protocol()->isReliable();
+        $this->responseRoutes = new ResponseRoutes($this->reliable);
         $this->transport->onReceive($this->receive(...));
     }
 
@@ -117,7 +116,7 @@ final class TransactionLayer
 
     public function sendResponse(Response $response): void
     {
-        [$host, $port] = $this->responseRouteFor($response->via());
+        [$host, $port] = $this->responseRoutes->for($response->via());
         $this->transmit($host, $port, (string) $response);
     }
 
@@ -180,12 +179,8 @@ final class TransactionLayer
         }
 
         $via = $request->via();
-        $routeKey = self::routeKey($via);
-        if ($this->reliable) {
-            $this->responseRoutes[$routeKey] = [$sourceHost, $sourcePort];
-        }
-
-        [$host, $port] = $this->responseRouteFor($via);
+        $routeKey = $this->responseRoutes->remember($via, $sourceHost, $sourcePort);
+        [$host, $port] = $this->responseRoutes->for($via);
         $send = fn (string $data) => $this->transmit($host, $port, $data);
         $transaction = $request->method === 'INVITE'
             ? new InviteServerTransaction($request, $send, $this->timers, $this->reliable)
@@ -193,7 +188,8 @@ final class TransactionLayer
 
         $this->serverTransactions[$transaction->key()] = $transaction;
         $transaction->onTerminated(function (Transaction $terminated) use ($routeKey): void {
-            unset($this->serverTransactions[$terminated->key()], $this->responseRoutes[$routeKey]);
+            unset($this->serverTransactions[$terminated->key()]);
+            $this->responseRoutes->forget($routeKey);
         });
 
         if ($transaction instanceof InviteServerTransaction) {
@@ -201,17 +197,6 @@ final class TransactionLayer
         }
 
         $this->dispatch($request, $transaction);
-    }
-
-    /** @return array{string, int} */
-    private function responseRouteFor(Via $via): array
-    {
-        return $this->responseRoutes[self::routeKey($via)] ?? [$via->responseHost(), $via->responsePort()];
-    }
-
-    private static function routeKey(Via $via): string
-    {
-        return $via->branch().'|'.$via->sentBy();
     }
 
     private function dispatch(Request $request, ?ServerTransaction $transaction): void
