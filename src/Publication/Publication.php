@@ -104,7 +104,7 @@ final class Publication
 
         $this->refreshTimer = EventLoop::unreference(EventLoop::delay(max(1, $expires * 0.9), function (): void {
             $this->refreshTimer = null;
-            $this->agent->defer(fn () => $this->refresh());
+            $this->agent->events()->defer(fn () => $this->refresh());
         }));
     }
 

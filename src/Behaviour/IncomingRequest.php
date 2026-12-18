@@ -20,7 +20,7 @@ final class IncomingRequest
     /** @param array<string, string|list<string>> $headers */
     public function respond(int $status, array $headers = [], string $body = '', ?string $contentType = null, ?string $toTag = null): Response
     {
-        $response = Response::for($this->request, $status, $toTag ?? $this->agent->newTag());
+        $response = Response::for($this->request, $status, $toTag ?? $this->agent->endpoint()->newTag());
         foreach ($headers as $name => $value) {
             $response = is_array($value) ? $response->withHeaderValues($name, $value) : $response->withHeader($name, $value);
         }

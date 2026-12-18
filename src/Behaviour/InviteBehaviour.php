@@ -44,6 +44,13 @@ final class InviteBehaviour extends Behaviour
             return;
         }
 
-        $this->agent->receiveIncomingCall($incoming);
+        $events = $this->agent->events();
+        if (! $events->hasIncomingCallListeners()) {
+            $incoming->respond(480);
+
+            return;
+        }
+
+        $events->incomingCall(Call::incoming($this->agent, $incoming));
     }
 }

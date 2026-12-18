@@ -86,7 +86,7 @@ final class Call implements DialogUsage
         $this->ended = new DeferredFuture;
         $this->answered = new DeferredFuture;
         $this->localDescription = new SessionDescription(
-            ip: $agent->localHost(),
+            ip: $agent->endpoint()->host(),
             rtpPort: random_int(5000, 9999) * 2,
             username: '-',
             sessionId: random_int(1, PHP_INT_MAX >> 1),
@@ -97,7 +97,7 @@ final class Call implements DialogUsage
     {
         $call = new self($agent, new Calling, isIncoming: false);
         $call->startTimer('ring', $ringFor, fn () => $call->state->ringTimeoutElapsed($call));
-        $agent->defer(fn () => $call->sendInvite($target));
+        $agent->events()->defer(fn () => $call->sendInvite($target));
 
         return $call;
     }
@@ -108,12 +108,12 @@ final class Call implements DialogUsage
         $call->incomingInvite = $incoming;
         $call->invite = $incoming->request;
         $call->remoteDescription = $incoming->request->body === '' ? null : $incoming->request->body;
-        $call->dialog = Dialog::asCallee($incoming->request, $agent->newTag());
-        $agent->registerDialog($call);
+        $call->dialog = Dialog::asCallee($incoming->request, $agent->endpoint()->newTag());
+        $agent->dialogs()->register($call);
 
         $transaction = $incoming->transaction;
         if ($transaction instanceof InviteServerTransaction) {
-            $agent->trackIncomingCall($transaction, $call);
+            $agent->dialogs()->trackIncomingCall($transaction, $call);
         }
 
         return $call;
@@ -324,7 +324,7 @@ final class Call implements DialogUsage
             return;
         }
 
-        $this->agent->defer(function () use ($dialog, $outcome): void {
+        $this->agent->events()->defer(function () use ($dialog, $outcome): void {
             try {
                 $this->agent->send($this->agent->behaviour(ByeBehaviour::class)->in($dialog));
             } finally {
@@ -352,7 +352,7 @@ final class Call implements DialogUsage
         }
         $this->stopRetransmitting();
 
-        $this->agent->forgetDialog($this);
+        $this->agent->dialogs()->forget($this);
         $this->answered->isComplete() || $this->answered->complete(false);
         $this->ended->complete($outcome);
         $this->emit('ended', $this, $outcome);
@@ -433,7 +433,7 @@ final class Call implements DialogUsage
                 onTransaction: $this->watchInviteTransaction(...),
             );
         } catch (Throwable $error) {
-            $this->agent->reportError($error);
+            $this->agent->events()->reportError($error);
             $this->end(CallOutcome::Unreachable);
 
             return;
@@ -482,7 +482,7 @@ final class Call implements DialogUsage
 
         $this->acknowledgedSequences[$tag] = $sequence;
         $prack = $this->agent->behaviour(PrackBehaviour::class)->for($dialog, $response);
-        $this->agent->defer(fn () => $this->agent->send($prack));
+        $this->agent->events()->defer(fn () => $this->agent->send($prack));
     }
 
     private function acknowledge(Response $success): void
@@ -496,7 +496,7 @@ final class Call implements DialogUsage
         $dialog = $this->earlyDialogs[$tag] ?? Dialog::asCaller($invite, $success);
         $dialog->confirm($success);
         $this->dialog = $dialog;
-        $this->agent->registerDialog($this);
+        $this->agent->dialogs()->register($this);
 
         if ($success->body !== '') {
             $this->remoteDescription = $success->body;
@@ -604,7 +604,7 @@ final class Call implements DialogUsage
     private function emit(string $event, mixed ...$arguments): void
     {
         foreach ($this->listeners[$event] ?? [] as $listener) {
-            $this->agent->defer(fn () => $listener(...$arguments));
+            $this->agent->events()->defer(fn () => $listener(...$arguments));
         }
     }
 }

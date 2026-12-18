@@ -67,7 +67,7 @@ final class Subscription implements DialogUsage
         $behaviour = $this->agent->behaviour(SubscribeBehaviour::class);
         $request = $behaviour->initial($this->target, $this->event, $this->expires, $this->accept);
         $this->subscribe = $request;
-        $this->agent->awaitNotifyFor($this);
+        $this->agent->dialogs()->awaitNotifyFor($this);
 
         $exchange = $this->agent->send($request, onTransaction: function (ClientTransaction $transaction): void {
             $this->subscribe = $transaction->request;
@@ -75,7 +75,7 @@ final class Subscription implements DialogUsage
         $this->subscribe = $exchange->request;
 
         if (! $exchange->succeeded()) {
-            $this->agent->stopAwaitingNotifyFor($this);
+            $this->agent->dialogs()->stopAwaitingNotifyFor($this);
             $this->terminate((string) $exchange->response->status);
 
             return false;
@@ -83,10 +83,10 @@ final class Subscription implements DialogUsage
 
         if ($this->dialog === null) {
             $this->dialog = Dialog::asCaller($exchange->request, $exchange->response);
-            $this->agent->registerDialog($this);
+            $this->agent->dialogs()->register($this);
         }
 
-        $this->agent->stopAwaitingNotifyFor($this);
+        $this->agent->dialogs()->stopAwaitingNotifyFor($this);
         $this->acceptGrantedExpiry($exchange->response);
 
         return true;
@@ -139,7 +139,7 @@ final class Subscription implements DialogUsage
     {
         if ($this->dialog === null && $this->subscribe !== null) {
             $this->dialog = Dialog::asCallee($notify, (string) $this->subscribe->from()->tag(), $this->subscribe->cseq()->number);
-            $this->agent->registerDialog($this);
+            $this->agent->dialogs()->register($this);
         } else {
             $this->dialog?->refreshTarget($notify);
         }
@@ -149,11 +149,11 @@ final class Subscription implements DialogUsage
         $parameters = Parameters::parse($parameters === '' ? '' : ';'.$parameters);
 
         foreach ($this->notifyListeners as $listener) {
-            $this->agent->defer(fn () => $listener($this, $notify));
+            $this->agent->events()->defer(fn () => $listener($this, $notify));
         }
 
         if ($this->status === SubscriptionStatus::Terminated) {
-            $this->agent->forgetDialog($this);
+            $this->agent->dialogs()->forget($this);
 
             return;
         }
@@ -193,7 +193,7 @@ final class Subscription implements DialogUsage
 
         $this->refreshTimer = EventLoop::unreference(EventLoop::delay(max(1, $expires * 0.9), function (): void {
             $this->refreshTimer = null;
-            $this->agent->defer(fn () => $this->refresh());
+            $this->agent->events()->defer(fn () => $this->refresh());
         }));
     }
 
@@ -207,7 +207,7 @@ final class Subscription implements DialogUsage
 
     private function forgetDialogAfter(float $seconds): void
     {
-        EventLoop::unreference(EventLoop::delay($seconds, fn () => $this->agent->forgetDialog($this)));
+        EventLoop::unreference(EventLoop::delay($seconds, fn () => $this->agent->dialogs()->forget($this)));
     }
 
     private function terminate(string $reason): void
@@ -215,6 +215,6 @@ final class Subscription implements DialogUsage
         $this->stopRefreshing();
         $this->status = SubscriptionStatus::Terminated;
         $this->terminationReason = $reason;
-        $this->agent->forgetDialog($this);
+        $this->agent->dialogs()->forget($this);
     }
 }

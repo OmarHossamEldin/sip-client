@@ -22,6 +22,6 @@ final class MessageBehaviour extends Behaviour
     public function handle(IncomingRequest $incoming): void
     {
         $incoming->respond(200);
-        $this->agent->receiveMessage(IncomingMessage::from($incoming->request));
+        $this->agent->events()->message(IncomingMessage::from($incoming->request));
     }
 }

@@ -232,7 +232,7 @@ final class Client
     /** @param Closure(Call): void $listener */
     public function onIncomingCall(Closure $listener): self
     {
-        $this->agent->onIncomingCall(function (Call $call) use ($listener): void {
+        $this->agent->events()->onIncomingCall(function (Call $call) use ($listener): void {
             $listener($this->track($call));
         });
 
@@ -250,7 +250,7 @@ final class Client
     /** @param Closure(IncomingMessage): void $listener */
     public function onMessage(Closure $listener): self
     {
-        $this->agent->onMessage($listener);
+        $this->agent->events()->onMessage($listener);
 
         return $this;
     }
@@ -258,7 +258,7 @@ final class Client
     /** @param Closure(Throwable): void $listener */
     public function onError(Closure $listener): self
     {
-        $this->agent->onError($listener);
+        $this->agent->events()->onError($listener);
 
         return $this;
     }
@@ -281,16 +281,16 @@ final class Client
     ): RawExchange {
         $account = $this->agent->account;
         $data = RawMessage::fill($message, [
-            'local_ip' => $this->agent->localHost(),
-            'local_port' => (string) $this->agent->localPort(),
+            'local_ip' => $this->agent->endpoint()->host(),
+            'local_port' => (string) $this->agent->endpoint()->port(),
             'remote_ip' => $host ?? $account->host,
             'remote_port' => (string) ($port ?? $account->port),
-            'transport' => $this->agent->protocol()->value,
+            'transport' => $this->agent->endpoint()->protocol()->value,
             'username' => $account->username,
             'domain' => $account->domain,
             'branch' => Via::newBranch(),
-            'call_id' => $this->agent->newCallId(),
-            'tag' => $this->agent->newTag(),
+            'call_id' => $this->agent->endpoint()->newCallId(),
+            'tag' => $this->agent->endpoint()->newTag(),
         ], $tidy);
 
         $capture = new RawCapture(RawMessage::callId($data), $untilFinalResponse);
@@ -362,7 +362,7 @@ final class Client
         try {
             $task();
         } catch (Throwable $error) {
-            $this->agent->reportError($error);
+            $this->agent->events()->reportError($error);
         }
     }
 }

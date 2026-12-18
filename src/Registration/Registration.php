@@ -30,7 +30,7 @@ final class Registration
 
     public function __construct(private readonly UserAgent $agent)
     {
-        $this->callId = $agent->newCallId();
+        $this->callId = $agent->endpoint()->newCallId();
     }
 
     public function status(): RegistrationStatus
@@ -162,7 +162,7 @@ final class Registration
 
         $this->refreshTimer = EventLoop::unreference(EventLoop::delay($refreshIn, function (): void {
             $this->refreshTimer = null;
-            $this->agent->defer($this->refresh(...));
+            $this->agent->events()->defer($this->refresh(...));
         }));
     }
 }

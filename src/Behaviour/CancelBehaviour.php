@@ -35,7 +35,7 @@ final class CancelBehaviour extends Behaviour
     public function handle(IncomingRequest $incoming): void
     {
         $invite = $this->agent->transactions()->findInviteServerTransaction($incoming->request);
-        $call = $invite === null ? null : $this->agent->incomingCallFor($invite);
+        $call = $invite === null ? null : $this->agent->dialogs()->incomingCallFor($invite);
 
         if ($invite === null || $call === null) {
             $this->rejectOutsideDialog($incoming);

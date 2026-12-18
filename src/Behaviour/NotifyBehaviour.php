@@ -15,7 +15,7 @@ final class NotifyBehaviour extends Behaviour
 
     public function handle(IncomingRequest $incoming): void
     {
-        $usage = $incoming->usage ?? $this->agent->subscriptionAwaitingNotify($incoming->request);
+        $usage = $incoming->usage ?? $this->agent->dialogs()->subscriptionAwaitingNotify($incoming->request);
 
         if ($usage instanceof Subscription) {
             $incoming->respond(200);
