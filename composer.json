@@ -1,5 +1,5 @@
 {
-    "name": "reneknox/sip",
+    "name": "reneknox/sip-client",
     "description": "A SIP client for PHP: register, make and answer calls, DTMF, hold, transfer, messages and presence.",
     "keywords": [
         "sip",
